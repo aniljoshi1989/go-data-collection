@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MySQL Stats Monitor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        #statsChart { height: 400px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Live MySQL Connected Threads</h1>
+        <p>This line graph shows the number of connections over time.</p>
+        <div style="height: 400px;">
+            <canvas id="statsChart"></canvas>
+        </div>
+    </div>
+    <script>
+        const ctx = document.getElementById('statsChart').getContext('2d');
+        const labels = [];
+        const dataPoints = [];
+
+        const statsChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Connected Threads',
+                    data: dataPoints,
+                    borderColor: 'rgb(75, 192, 192)',
+                    tension: 0.1,
+                    fill: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Connections'
+                        },
+                        beginAtZero: true
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Time'
+                        }
+                    }
+                }
+            }
+        });
+
+        async function fetchStats() {
+            try {
+                const response = await fetch('/api/mysql/stats');
+                const data = await response.json();
+                
+                // Add new data to the chart
+                labels.push(new Date().toLocaleTimeString());
+                dataPoints.push(parseInt(data.Value));
+
+                // Limit the number of data points to keep the graph readable
+                const maxDataPoints = 20;
+                if (labels.length > maxDataPoints) {
+                    labels.shift();
+                    dataPoints.shift();
+                }
+
+                statsChart.update();
+            } catch (error) {
+                console.error("Error fetching data:", error);
+            }
+        }
+
+        // Fetch data immediately and then every 5 seconds
+        fetchStats();
+        setInterval(fetchStats, 5000);
+    </script>
+</body>
+</html>
